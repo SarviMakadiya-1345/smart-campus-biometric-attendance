@@ -19,6 +19,6 @@ An automated attendance management solution combining **Biometric Fingerprint Au
 5. **Database & Dashboard Sync:** Stores attendance, time, and location data, updating the web dashboard in real time.
 
 ## 🛠️ Tech Stack
-* **Hardware / IoT:** Fingerprint Sensor, Microcontroller (e.g., ESP8266 / NodeMCU)
+* **Biometric & Location Integration:** Software-based Fingerprint Verification & Web Geolocation API
 * **Frontend:** HTML, CSS, JavaScript (Web Dashboard)
 * **Backend & Database:** Node.js (`server.js`), Database
