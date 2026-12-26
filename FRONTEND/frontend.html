@@ -1,0 +1,1701 @@
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS-7 :: SAL Smart Campus</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Crect width='600' height='600' fill='%23000'/%3E%3Cg transform='translate(300,300)'%3E%3Cpolygon points='0,-160 138,-80 138,80 0,160 -138,80 -138,-80' fill='none' stroke='%2300ff88' stroke-width='12'/%3E%3Cg stroke='%2300ff88' stroke-width='14' fill='none' stroke-linecap='round'%3E%3Cpath d='M 0,-76 Q -22,-38 -14,-2 Q -6,28 -10,52 Q -14,68 -4,78'/%3E%3Cpath d='M 28,-72 Q 4,-38 12,-2 Q 22,28 18,52'/%3E%3Cpath d='M -28,-72 Q -45,-38 -38,-6 Q -28,22 -32,46'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+    --primary: #00ff88;
+    --secondary: #ff4444;
+    --warning: #ffaa00;
+    --info: #00d4ff;
+    --bg: #050a08;
+    --card: #0a1410;
+    --border: #00ff8833;
+    --text: #00ff88;
+    --muted: #00ff8866;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    height: 100%; background: var(--bg); color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; overflow-x: hidden;
+}
+body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+        linear-gradient(var(--primary) 1px, transparent 1px),
+        linear-gradient(90deg, var(--primary) 1px, transparent 1px);
+    background-size: 40px 40px; opacity: 0.04; pointer-events: none; z-index: 0;
+}
+.scanline {
+    position: fixed; inset: 0;
+    background: linear-gradient(transparent 50%, rgba(0,255,136,0.02) 50%);
+    background-size: 100% 4px; pointer-events: none; z-index: 1000;
+}
+.glow { text-shadow: 0 0 8px var(--primary), 0 0 12px var(--primary); }
+.uppercase { text-transform: uppercase; letter-spacing: 2px; }
+.terminal-border {
+    border: 1px solid var(--border);
+    box-shadow: 0 0 20px rgba(0,255,136,0.05) inset, 0 0 8px rgba(0,255,136,0.1);
+}
+button, input, select {
+    font-family: inherit; font-size: inherit;
+    background: transparent; color: var(--primary);
+    border: 1px solid var(--border); padding: 10px 14px; outline: none;
+}
+button { cursor: pointer; transition: all 0.15s; text-transform: uppercase; letter-spacing: 1.5px; }
+button:hover:not(:disabled) { background: var(--primary); color: var(--bg); box-shadow: 0 0 16px var(--primary); }
+button:disabled { opacity: 0.3; cursor: not-allowed; }
+input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 8px rgba(0,255,136,0.4); }
+.btn-primary { background: var(--primary); color: var(--bg); font-weight: 700; }
+.btn-danger { color: var(--secondary); border-color: var(--secondary); }
+.btn-danger:hover { background: var(--secondary); color: var(--bg); box-shadow: 0 0 16px var(--secondary); }
+.btn-sm { padding: 6px 10px; font-size: 11px; }
+
+#login-screen {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--bg); z-index: 100;
+}
+.login-box { width: 420px; background: var(--card); position: relative; }
+.login-header {
+    background: var(--primary); color: var(--bg);
+    padding: 8px 14px; font-weight: 700; display: flex; justify-content: space-between;
+}
+.login-body { padding: 32px; }
+.login-icon {
+    width: 60px; height: 60px; margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--primary); border-radius: 50%; font-size: 26px;
+}
+.login-title { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.login-subtitle { text-align: center; color: var(--muted); margin-bottom: 28px; font-size: 11px; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.form-group input, .form-group select { width: 100%; }
+.demo-hint { text-align: center; font-size: 10px; color: var(--muted); margin-top: 18px; }
+
+#app { display: none; min-height: 100vh; position: relative; z-index: 2; }
+.topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 24px; background: var(--card); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap; gap: 10px;
+}
+.topbar .brand { font-weight: 700; font-size: 16px; }
+.topbar .info { display: flex; gap: 18px; font-size: 11px; color: var(--muted); align-items: center; flex-wrap: wrap; }
+.topbar .info .ok { color: var(--primary); }
+
+.layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 50px); }
+.sidebar { background: var(--card); border-right: 1px solid var(--border); padding: 20px 0; }
+.nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 24px; cursor: pointer; color: var(--muted);
+    border-left: 3px solid transparent; transition: all 0.15s;
+}
+.nav-item:hover { color: var(--primary); background: rgba(0,255,136,0.05); }
+.nav-item.active { color: var(--primary); border-left-color: var(--primary); background: rgba(0,255,136,0.1); }
+.nav-item .icon { font-size: 14px; width: 20px; text-align: center; }
+
+.main { padding: 24px; overflow-y: auto; }
+.page { display: none; }
+.page.active { display: block; }
+.page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.page-subtitle { color: var(--muted); font-size: 11px; margin-bottom: 24px; }
+
+.grid { display: grid; gap: 16px; }
+.grid-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 16px; box-shadow: inset 0 0 16px rgba(0,255,136,0.03);
+}
+.card h3 {
+    font-size: 11px; font-weight: 500; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 2px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+}
+.kpi { font-size: 32px; font-weight: 700; }
+.kpi-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-weight: 500; text-transform: uppercase; font-size: 10px; letter-spacing: 1.5px; }
+tr:hover td { background: rgba(0,255,136,0.04); }
+.badge { display: inline-block; padding: 3px 8px; border: 1px solid; font-size: 10px; text-transform: uppercase; }
+.badge-ok { color: var(--primary); border-color: var(--primary); background: rgba(0,255,136,0.1); }
+.badge-warn { color: var(--warning); border-color: var(--warning); background: rgba(255,170,0,0.1); }
+.badge-bad { color: var(--secondary); border-color: var(--secondary); background: rgba(255,68,68,0.1); }
+.badge-info { color: var(--info); border-color: var(--info); background: rgba(0,212,255,0.1); }
+
+.scanner {
+    width: 200px; height: 200px; margin: 20px auto;
+    border: 2px solid var(--primary); border-radius: 50%;
+    position: relative; display: flex; align-items: center; justify-content: center;
+    font-size: 60px; box-shadow: 0 0 30px rgba(0,255,136,0.3);
+}
+.scanner.scanning::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    border-top: 2px solid var(--primary); animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.scanner.alert { border-color: var(--secondary); color: var(--secondary); box-shadow: 0 0 30px rgba(255,68,68,0.5); }
+
+.map-container { position: relative; background: #051a10; border: 1px solid var(--border); }
+#map-svg { width: 100%; height: 500px; cursor: crosshair; display: block; }
+.zone-circle { fill-opacity: 0.08; transition: all 0.2s; }
+.zone-circle.allowed { stroke: var(--primary); fill: var(--primary); }
+.zone-circle.allowed.active { fill-opacity: 0.18; stroke-width: 2; }
+.zone-circle.no-attendance { stroke: var(--muted); fill: var(--muted); fill-opacity: 0.04; }
+.zone-circle.gate { stroke: var(--secondary); fill: var(--secondary); fill-opacity: 0.05; }
+.zone-label { font-size: 10px; fill: currentColor; text-anchor: middle; font-family: 'JetBrains Mono'; }
+@keyframes pulse-ring { 0% { r: 5; opacity: 1; } 100% { r: 25; opacity: 0; } }
+.pulse-ring { animation: pulse-ring 1.5s ease-out infinite; fill: none; stroke-width: 2; }
+
+#alert-banner {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    background: var(--secondary); color: white; padding: 12px 24px; font-weight: 700;
+    z-index: 99; display: none; box-shadow: 0 0 30px var(--secondary); animation: blink 1s infinite;
+}
+@keyframes blink { 50% { opacity: 0.6; } }
+
+#lockdown-overlay {
+    position: fixed; inset: 0; background: rgba(255, 0, 0, 0.15);
+    pointer-events: none; z-index: 90; display: none; animation: blink 0.8s infinite;
+}
+
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.mt-2 { margin-top: 12px; } .mt-3 { margin-top: 20px; }
+.text-success { color: var(--primary); } .text-danger { color: var(--secondary); }
+.text-warn { color: var(--warning); } .text-info { color: var(--info); }
+.activity-item { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+.activity-item .time { color: var(--muted); margin-right: 8px; }
+.activity-item.error { color: var(--secondary); }
+.activity-item.success { color: var(--primary); }
+.activity-item.warn { color: var(--warning); }
+.activity-item.info { color: var(--info); }
+
+.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 14px; flex-wrap: wrap; }
+.tab {
+    padding: 10px 18px; cursor: pointer; color: var(--muted);
+    border-bottom: 2px solid transparent; text-transform: uppercase;
+    font-size: 11px; letter-spacing: 1.5px;
+}
+.tab:hover { color: var(--primary); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+.bar-chart { display: flex; align-items: flex-end; height: 160px; gap: 8px; padding: 10px 0; }
+.bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar-cluster { display: flex; gap: 2px; align-items: flex-end; height: 130px; }
+.bar { width: 12px; transition: height 0.5s; position: relative; }
+.bar:hover::after {
+    content: attr(data-value); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+    background: var(--card); border: 1px solid var(--primary); padding: 2px 6px; font-size: 10px; white-space: nowrap;
+}
+.bar-label { font-size: 9px; color: var(--muted); }
+.legend { display: flex; gap: 16px; justify-content: center; font-size: 10px; margin-top: 10px; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: middle; }
+
+.rate-card {
+    background: var(--card); border: 1px solid var(--border); padding: 14px;
+    text-align: center; position: relative; overflow: hidden;
+}
+.rate-bar {
+    position: absolute; bottom: 0; left: 0; height: 3px;
+    background: var(--primary); box-shadow: 0 0 8px var(--primary);
+    transition: width 0.6s;
+}
+
+@media (max-width: 900px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: 1fr; }
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { display: flex; overflow-x: auto; }
+    .nav-item { padding: 10px 16px; border-left: none; border-bottom: 3px solid transparent; }
+    .nav-item.active { border-left: none; border-bottom-color: var(--primary); }
+}
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+    <div class="login-box terminal-border">
+        <div class="login-header">
+            <span>&gt;_ NEXUS-7 TERMINAL</span>
+            <span>_ □ ■</span>
+        </div>
+        <div class="login-body">
+            <svg viewBox="0 0 600 600" width="120" height="120" style="display:block; margin:0 auto 12px; filter: drop-shadow(0 0 12px #00ff8866);">
+                <defs>
+                    <linearGradient id="lg1" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00b25e"/>
+                    </linearGradient>
+                </defs>
+                <g transform="translate(300,300)">
+                    <polygon points="0,-160 138,-80 138,80 0,160 -138,80 -138,-80" fill="none" stroke="url(#lg1)" stroke-width="4"/>
+                    <polygon points="0,-138 119,-69 119,69 0,138 -119,69 -119,-69" fill="none" stroke="#00ff88" stroke-width="1.5" opacity="0.5"/>
+                    <g stroke="#00ff88" stroke-width="3" fill="none" stroke-linecap="round">
+                        <path d="M -55,-65 Q -68,-38 -62,-12 Q -52,12 -56,36 Q -60,52 -50,64"/>
+                        <path d="M -28,-72 Q -45,-38 -38,-6 Q -28,22 -32,46 Q -36,62 -26,72"/>
+                        <path d="M 0,-76 Q -22,-38 -14,-2 Q -6,28 -10,52 Q -14,68 -4,78"/>
+                        <path d="M 28,-72 Q 4,-38 12,-2 Q 22,28 18,52 Q 14,66 24,76"/>
+                        <path d="M 55,-62 Q 30,-34 38,0 Q 48,28 44,50 Q 40,60 50,68"/>
+                    </g>
+                    <circle cx="0" cy="0" r="7" fill="#00ff88"/>
+                </g>
+            </svg>
+            <div class="login-title glow">BIOMETRIC GATEWAY</div>
+            <div class="login-subtitle uppercase">SAL College of Engineering · Authorized Personnel Only</div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>OPERATOR ID</label>
+                    <input type="text" id="login-username" placeholder="Enter ID..." required autocomplete="username">
+                    
+                </div>
+                <div class="form-group">
+                    <label>PASSCODE / BIOMETRIC KEY</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label>DEPARTMENT</label>
+                    <select id="login-department" required onchange="onLoginDeptChange()">
+                        <option value="Administration">Administration</option>
+                        <option value="Faculty">Faculty</option>
+                        <option value="Security">Security</option>
+                        <option value="Student">Student</option>
+                        <option value="IT Cell">IT Cell</option>
+                    </select>
+                </div>
+                <div class="form-group" id="login-class-group" style="display:none;">
+                    <label>YOUR CLASS</label>
+                    <select id="login-class">
+                        <option value="CE-A">CE-A</option>
+                        <option value="CE-B">CE-B</option>
+                        <option value="IT">IT</option>
+                    </select>
+                </div>
+                <div class="form-group" id="login-student-group" style="display:none;">
+                    <label>SELECT YOUR PROFILE</label>
+                    <select id="login-student"></select>
+                </div>
+                <button type="submit" class="btn-primary" style="width:100%; padding:14px;">AUTHENTICATE ▶</button>
+                <div class="demo-hint">DEMO ACCESS: any username / password: nexus7</div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+    <div id="lockdown-overlay"></div>
+    <div id="alert-banner"></div>
+
+    <div class="topbar">
+        <div class="brand glow" style="display:flex; align-items:center; gap:8px;">
+            <svg viewBox="0 0 600 600" width="28" height="28" style="flex-shrink:0;">
+                <g transform="translate(300,300)">
+                    <polygon points="0,-160 138,-80 138,80 0,160 -138,80 -138,-80" fill="none" stroke="#00ff88" stroke-width="6"/>
+                    <g stroke="#00ff88" stroke-width="8" fill="none" stroke-linecap="round">
+                        <path d="M -28,-72 Q -45,-38 -38,-6 Q -28,22 -32,46 Q -36,62 -26,72"/>
+                        <path d="M 0,-76 Q -22,-38 -14,-2 Q -6,28 -10,52 Q -14,68 -4,78"/>
+                        <path d="M 28,-72 Q 4,-38 12,-2 Q 22,28 18,52 Q 14,66 24,76"/>
+                    </g>
+                </g>
+            </svg>
+            <span>NEXUS-7 :: SAL CoE</span>
+        </div>
+        <div class="info">
+            <span>USER: <span class="ok" id="topbar-user">--</span></span>
+            <span>DEPT: <span class="ok" id="topbar-dept">--</span></span>
+            <span>UPTIME: <span class="ok" id="topbar-uptime">00:00:00</span></span>
+            <span>DATE: <span class="ok" id="topbar-date">--</span></span>
+            <span id="topbar-clock" class="ok">00:00:00</span>
+            <span style="position:relative; cursor:pointer;" onclick="goToPage('notifications')" title="Notifications">
+                🔔<span id="notif-badge" style="display:none; position:absolute; top:-8px; right:-10px; background:var(--secondary); color:#fff; border-radius:50%; font-size:9px; padding:1px 5px;">0</span>
+            </span>
+            <button onclick="logout()" class="btn-danger btn-sm">LOGOUT</button>
+        </div>
+    </div>
+
+    <div class="layout">
+        <div class="sidebar">
+            <div class="nav-item active" data-page="console" data-roles="Administration,Security,Faculty"><span class="icon">▣</span> Console</div>
+            <div class="nav-item" data-page="attendance" data-roles="Administration,Security,Faculty,Student"><span class="icon">◉</span> Attendance</div>
+            <div class="nav-item" data-page="geofence" data-roles="Administration,Security,IT Cell"><span class="icon">◎</span> Geo-Fence</div>
+            <div class="nav-item" data-page="visitors" data-roles="Administration,Security,Faculty"><span class="icon">🛂</span> Visitors</div>
+            <div class="nav-item" data-page="notifications" data-roles="Administration,Security,Faculty,Student"><span class="icon">🔔</span> Notifications</div>
+            <div class="nav-item" data-page="blockchain" data-roles="Administration,IT Cell"><span class="icon">⬡</span> Blockchain</div>
+            <div class="nav-item" data-page="activity" data-roles="Administration,Security,IT Cell"><span class="icon">≡</span> Activity</div>
+            <div class="nav-item" data-page="settings" data-roles="Administration,IT Cell"><span class="icon">⚙</span> Settings</div>
+        </div>
+
+        <div class="main">
+
+            <!-- ========= CONSOLE ========= -->
+            <div class="page active" id="page-console">
+                <h1 class="page-title glow">SYSTEM CONSOLE</h1>
+                <div class="page-subtitle">Real-time campus monitoring dashboard</div>
+
+                <div class="grid grid-4">
+                    <div class="card"><div class="kpi-label">Total Attendees</div><div class="kpi" id="kpi-total">0</div></div>
+                    <div class="card"><div class="kpi-label">Present Today</div><div class="kpi text-success" id="kpi-present">0</div></div>
+                    <div class="card"><div class="kpi-label">Late</div><div class="kpi text-warn" id="kpi-late">0</div></div>
+                    <div class="card"><div class="kpi-label">Active Alerts</div><div class="kpi text-danger" id="kpi-alerts">0</div></div>
+                </div>
+
+                <div class="grid grid-2 mt-3">
+                    <div class="card">
+                        <h3>Fusion Fingerprint Scanner</h3>
+                        <div class="scanner" id="scanner">⚡</div>
+                        <div class="row" style="justify-content:center;">
+                            <button onclick="runScan()">SCAN FINGERPRINT</button>
+                        </div>
+                        <div id="scan-status" class="mt-2" style="text-align:center; font-size:11px; color: var(--muted);">Ready · Anti-spoof: ACTIVE</div>
+                    </div>
+                    <div class="card">
+                        <h3>Emergency Controls</h3>
+                        <button class="btn-danger" style="width:100%; padding:14px;" onclick="triggerLockdown()">⚠ EMERGENCY LOCKDOWN</button>
+                        <div class="mt-3">
+                            <div class="kpi-label">Live Entry/Exit Feed</div>
+                            <div id="live-feed" style="max-height:200px; overflow-y:auto; margin-top:8px; font-size:11px;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Attendance Trends — Last 7 Days</h3>
+                    <div class="bar-chart" id="trends-chart"></div>
+                    <div class="legend">
+                        <span><span class="legend-dot" style="background: var(--primary);"></span>CE-A</span>
+                        <span><span class="legend-dot" style="background: var(--info);"></span>CE-B</span>
+                        <span><span class="legend-dot" style="background: var(--warning);"></span>IT</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========= ATTENDANCE ========= -->
+            <div class="page" id="page-attendance">
+                <h1 class="page-title glow">ATTENDANCE MANAGEMENT</h1>
+                <div class="page-subtitle">View and manage today's attendance records by lecture</div>
+
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom:14px;">
+                        <div class="row">
+                            <label class="kpi-label">DATE:</label>
+                            <input type="date" id="filter-date" onchange="renderAttendance()">
+                            <label class="kpi-label">LECTURE:</label>
+                            <select id="filter-lecture" onchange="onLectureChange()">
+                                <option value="L1">9:00 AM · Prof. Akash Bhatt (IOT)</option>
+                                <option value="L2">11:00 AM · Prof. Madhuri Parekh (SE)</option>
+                                <option value="L3">1:00 PM · Prof. Shivanee Doshi (DBMS)</option>
+                            </select>
+                            <label class="kpi-label">CLASS:</label>
+                            <select id="filter-class" onchange="renderAttendance()">
+                                <option value="">All Classes</option>
+                                <option value="CE-A">CE-A</option>
+                                <option value="CE-B">CE-B</option>
+                                <option value="IT">IT</option>
+                                <option value="Faculty">Faculty</option>
+                            </select>
+                        </div>
+                        <button onclick="showAddAttendeeForm()">+ ADD ATTENDEE</button>
+                    </div>
+                    <div id="add-form-container" style="display:none; margin-bottom:14px; padding:14px; border:1px dashed var(--border);">
+                        <h3>NEW ATTENDEE ENROLLMENT</h3>
+                        <div class="grid grid-3 mt-2">
+                            <input id="att-enrollment" placeholder="Enrollment No (e.g. 210010107099)">
+                            <input id="att-name" placeholder="Full Name">
+                            <select id="att-class">
+                                <option value="CE-A">CE-A</option>
+                                <option value="CE-B">CE-B</option>
+                                <option value="IT">IT</option>
+                                <option value="Faculty">Faculty</option>
+                            </select>
+                            <input id="att-phone" placeholder="Phone (optional)">
+                            <input id="att-email" placeholder="Email (optional)">
+                            <button class="btn-primary" onclick="saveAttendee()">ENROLL</button>
+                        </div>
+                    </div>
+                    <table id="attendance-table">
+                        <thead>
+                            <tr>
+                                <th>Enrollment</th><th>Name</th><th>Class</th><th>Zone</th>
+                                <th>Time In</th><th>Time Out</th><th>Status</th><th>Method</th><th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <h3 style="font-size: 12px; color: var(--muted); margin: 24px 0 12px; text-transform: uppercase; letter-spacing: 2px;">CLASS ATTENDANCE RATES (%)</h3>
+                <div class="grid grid-3" id="class-rates"></div>
+            </div>
+
+            <!-- ========= GEO-FENCE ========= -->
+            <div class="page" id="page-geofence">
+                <h1 class="page-title glow">GEO-FENCE CONTROL</h1>
+                <div class="page-subtitle">Sal Engineering & Technical Institue, Ahmedabad · 23.0762°N, 72.5126°E · 10m attendance fence</div>
+
+                <div class="grid" style="grid-template-columns: 2fr 1fr;">
+                    <div class="map-container">
+                        <svg id="map-svg" viewBox="0 0 800 500" onclick="onMapClick(event)"></svg>
+                    </div>
+                    <div>
+                        <div class="card">
+                            <h3>Geo-Fence Status</h3>
+                            <div id="geo-status">No location signal. Use real GPS or tap map.</div>
+                        </div>
+                        <div class="card mt-2">
+                            <h3>Active Lecture</h3>
+                            <div id="active-class" class="text-success uppercase">Loading...</div>
+                            <div class="kpi-label mt-2" id="active-lecture-info">CE-A · 10m fence</div>
+                        </div>
+                        <button class="mt-2" style="width:100%;" onclick="useRealGPS()">USE REAL GPS</button>
+                        <button class="mt-2" style="width:100%;" onclick="clearLocation()">DEMO MODE (TAP MAP)</button>
+                        <button class="btn-primary mt-2" style="width:100%; padding:14px;" id="mark-btn" onclick="markAttendance()" disabled>⚡ MARK ATTENDANCE</button>
+
+                        <div class="card mt-2">
+                            <h3 style="color: var(--warning);">⚠ Attendance Rules</h3>
+                            <ul style="font-size: 10px; color: var(--muted); padding-left: 18px; line-height: 1.7;">
+                                <li>Must be inside Sal Engineering & Technical Institue perimeter</li>
+                                <li>Must be within 10m of active classroom</li>
+                                <li>Canteen, Library, Staff Room — NOT counted</li>
+                                <li>Spoof fingerprints rejected</li>
+                                <li>Each entry logged to blockchain</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========= VISITORS ========= -->
+            <div class="page" id="page-visitors">
+                <h1 class="page-title glow">VISITOR / GUEST MANAGEMENT</h1>
+                <div class="page-subtitle">Register guests, approve entry, and track who is currently on campus</div>
+
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom:14px;">
+                        <h3 style="border:none; padding:0; margin:0;">New Visitor Registration</h3>
+                        <button onclick="showVisitorForm()">+ REGISTER VISITOR</button>
+                    </div>
+                    <div id="visitor-form-container" style="display:none; margin-bottom:14px; padding:14px; border:1px dashed var(--border);">
+                        <div class="grid grid-3 mt-2">
+                            <input id="vis-name" placeholder="Visitor Full Name">
+                            <input id="vis-phone" placeholder="Phone Number">
+                            <select id="vis-purpose">
+                                <option value="Parent Meeting">Parent Meeting</option>
+                                <option value="Fest/Event">Fest/Event</option>
+                                <option value="Admission Enquiry">Admission Enquiry</option>
+                                <option value="Vendor/Delivery">Vendor/Delivery</option>
+                                <option value="Interview">Interview</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <input id="vis-meet" placeholder="Whom to meet (name/dept)">
+                            <input id="vis-id" placeholder="ID Proof No. (Aadhar/DL/etc)">
+                            <button class="btn-primary" onclick="saveVisitor()">SUBMIT FOR APPROVAL</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <h3 class="text-warn">Pending Approval</h3>
+                    <table>
+                        <thead><tr><th>Name</th><th>Phone</th><th>Purpose</th><th>Meeting</th><th>Requested</th><th>Action</th></tr></thead>
+                        <tbody id="visitors-pending-table"></tbody>
+                    </table>
+                </div>
+
+                <div class="card mt-3">
+                    <h3 class="text-success">Currently Inside Campus</h3>
+                    <table>
+                        <thead><tr><th>Name</th><th>Phone</th><th>Purpose</th><th>Meeting</th><th>Entry Time</th><th>Action</th></tr></thead>
+                        <tbody id="visitors-inside-table"></tbody>
+                    </table>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Visitor History</h3>
+                    <table>
+                        <thead><tr><th>Name</th><th>Purpose</th><th>Entry</th><th>Exit</th><th>Status</th></tr></thead>
+                        <tbody id="visitors-history-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========= NOTIFICATIONS ========= -->
+            <div class="page" id="page-notifications">
+                <h1 class="page-title glow">NOTIFICATIONS</h1>
+                <div class="page-subtitle">Absence alerts, daily reports, and visitor updates</div>
+
+                <div class="card" id="student-snapshot-card" style="display:none;">
+                    <h3>My Attendance Snapshot</h3>
+                    <div id="student-snapshot"></div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="flex-between">
+                        <h3 style="border:none; padding:0; margin:0;">Notification Feed</h3>
+                        <div class="row">
+                            <button id="daily-report-btn" style="display:none;" onclick="generateDailyReport()">GENERATE DAILY REPORT</button>
+                            <button onclick="markAllNotifsRead()">MARK ALL READ</button>
+                        </div>
+                    </div>
+                    <div id="notifications-list" class="mt-2"></div>
+                </div>
+            </div>
+
+            <!-- ========= BLOCKCHAIN ========= -->
+            <div class="page" id="page-blockchain">
+                <h1 class="page-title glow">BLOCKCHAIN LEDGER</h1>
+                <div class="page-subtitle">Immutable attendance audit trail · SHA-256 proof-of-work</div>
+
+                <div class="grid grid-3">
+                    <div class="card"><div class="kpi-label">Blocks Mined</div><div class="kpi" id="bc-count">0</div></div>
+                    <div class="card"><div class="kpi-label">Chain Status</div><div class="kpi text-success" id="bc-valid">VALID</div></div>
+                    <div class="card"><div class="kpi-label">Difficulty</div><div class="kpi">3</div></div>
+                </div>
+
+                <div class="card mt-3">
+                    <div class="flex-between">
+                        <h3>Block Explorer</h3>
+                        <div class="row">
+                            <button onclick="verifyChain()">VERIFY CHAIN</button>
+                            <button class="btn-primary" onclick="mineBlock()">⛏ MINE NEW BLOCK</button>
+                        </div>
+                    </div>
+                    <div id="blocks-list" class="mt-2"></div>
+                </div>
+            </div>
+
+            <!-- ========= ACTIVITY ========= -->
+            <div class="page" id="page-activity">
+                <h1 class="page-title glow">ACTIVITY LOG</h1>
+                <div class="page-subtitle">System audit trail (filterable)</div>
+                <div class="card">
+                    <div class="tabs">
+                        <div class="tab active" data-cat="all">ALL</div>
+                        <div class="tab" data-cat="Auth">AUTH</div>
+                        <div class="tab" data-cat="Attendance">ATTENDANCE</div>
+                        <div class="tab" data-cat="Alerts">ALERTS</div>
+                        <div class="tab" data-cat="Blockchain">BLOCKCHAIN</div>
+                        <div class="tab" data-cat="System">SYSTEM</div>
+                    </div>
+                    <div id="activity-list"></div>
+                </div>
+            </div>
+
+            <!-- ========= SETTINGS ========= -->
+            <div class="page" id="page-settings">
+                <h1 class="page-title glow">SETTINGS</h1>
+                <div class="page-subtitle">System configuration & registry</div>
+
+                <div class="grid grid-2">
+                    <div class="card">
+                        <h3>Voice Alerts</h3>
+                        <label><input type="checkbox" id="setting-voice" checked> Enable voice announcements</label>
+                    </div>
+                    <div class="card">
+                        <h3>Sound Effects</h3>
+                        <label><input type="checkbox" id="setting-sound" checked> Enable beeps and alerts</label>
+                    </div>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Backend Connection</h3>
+                    <div class="row">
+                        <label>API URL:</label>
+                        <input id="setting-api" value="http://localhost:3000" style="flex:1;">
+                        <button onclick="saveApiUrl()">SAVE</button>
+                    </div>
+                    <div class="kpi-label mt-2">Status: <span id="api-status" class="text-warn">CHECKING...</span></div>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Current Registry — Active Operators & Sessions</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Username</th><th>Department</th><th>Role</th><th>Last Login</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="registry-table"></tbody>
+                    </table>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Session Information</h3>
+                    <table>
+                        <tbody id="session-info"></tbody>
+                    </table>
+                </div>
+
+                <div class="card mt-3">
+                    <h3>Registered Devices (Biometric Sensors)</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Device ID</th><th>Type</th><th>Location</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="devices-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+// =====================================================================
+// CONFIG & STATE
+// =====================================================================
+const SAL = {
+    name: 'SAL College of Engineering',
+    center: { lat: 23.0762, lng: 72.5126 },
+    outerRadius: 250
+};
+
+const ZONES = [
+    { code: 'A301', name: 'Block A - Room 301', type: 'classroom', lat: 23.07628, lng: 72.51265, radius: 10, allowed: true,  active: true  },
+    { code: 'A302', name: 'Block A - Room 302', type: 'classroom', lat: 23.07634, lng: 72.51272, radius: 10, allowed: true,  active: false },
+    { code: 'B201', name: 'Block B - Room 201', type: 'classroom', lat: 23.07642, lng: 72.51295, radius: 10, allowed: true,  active: false },
+    { code: 'B202', name: 'Block B - Room 202', type: 'classroom', lat: 23.07648, lng: 72.51302, radius: 10, allowed: true,  active: false },
+    { code: 'LIB',  name: 'Library',            type: 'common',    lat: 23.07612, lng: 72.51285, radius: 25, allowed: false, active: false },
+    { code: 'CAN',  name: 'Canteen',            type: 'common',    lat: 23.07595, lng: 72.51315, radius: 30, allowed: false, active: false },
+    { code: 'STA',  name: 'Staff Room',         type: 'office',    lat: 23.07621, lng: 72.51252, radius: 15, allowed: false, active: false },
+    { code: 'GAT',  name: 'Main Gate',          type: 'gate',      lat: 23.07578, lng: 72.51242, radius: 12, allowed: false, active: false },
+    { code: 'PAR',  name: 'Parking',            type: 'common',    lat: 23.07582, lng: 72.51210, radius: 35, allowed: false, active: false }
+];
+
+const LECTURES = {
+    L1: { time: '9:00 AM',  professor: 'Prof. Akash Bhatt',     subject: 'IOT',  startHour: 9  },
+    L2: { time: '11:00 AM', professor: 'Prof. Madhuri Parekh',  subject: 'SE',   startHour: 11 },
+    L3: { time: '1:00 PM',  professor: 'Prof. Shivanee Doshi',  subject: 'DBMS', startHour: 13 }
+};
+
+const REGISTERED_DEVICES = [
+    { id: 'FP-001', type: 'Fusion Fingerprint Scanner', location: 'Main Gate',         status: 'ONLINE' },
+    { id: 'FP-002', type: 'Fusion Fingerprint Scanner', location: 'Block A - Room 301', status: 'ONLINE' },
+    { id: 'FP-003', type: 'Fusion Fingerprint Scanner', location: 'Block A - Room 302', status: 'ONLINE' },
+    { id: 'FP-004', type: 'Fusion Fingerprint Scanner', location: 'Block B - Room 201', status: 'ONLINE' },
+    { id: 'FP-005', type: 'Fusion Fingerprint Scanner', location: 'Block B - Room 202', status: 'OFFLINE' },
+    { id: 'FC-001', type: 'Face Recognition Camera',    location: 'Main Gate',          status: 'ONLINE' },
+    { id: 'FC-002', type: 'Face Recognition Camera',    location: 'Library Entrance',   status: 'ONLINE' },
+    { id: 'GPS-01', type: 'GPS Beacon (LoRa)',          location: 'Campus Center',      status: 'ONLINE' }
+];
+
+const REGISTERED_OPERATORS = [
+    { username: 'admin',     department: 'Administration', role: 'admin',    lastLogin: 'just now',   status: 'ACTIVE' },
+    { username: 'faculty1',  department: 'Faculty',        role: 'operator', lastLogin: '2h ago',     status: 'IDLE'   },
+    { username: 'security1', department: 'Security',       role: 'operator', lastLogin: '5m ago',     status: 'ACTIVE' },
+    { username: 'it_admin',  department: 'IT Cell',        role: 'admin',    lastLogin: 'yesterday',  status: 'OFFLINE'}
+];
+
+let API = localStorage.getItem('nexus7_api') || 'http://localhost:3000';
+let BACKEND_OK = false;
+let currentUser = null;
+let userLocation = null;
+let attendees = [];
+let attendance = [];
+let blocks = [];
+let logs = [];
+let visitors = [];
+let notifications = [];
+let appStartTime = Date.now();
+let activeLectureId = 'L1';
+let activityFilter = 'all';
+
+// =====================================================================
+// API HELPER
+// =====================================================================
+async function api(path, options = {}) {
+    try {
+        const res = await fetch(API + path, {
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            ...options
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        BACKEND_OK = true;
+        const el = document.getElementById('api-status');
+        if (el) { el.textContent = 'CONNECTED'; el.className = 'text-success'; }
+        return await res.json();
+    } catch (e) {
+        BACKEND_OK = false;
+        const el = document.getElementById('api-status');
+        if (el) { el.textContent = 'OFFLINE (DEMO MODE)'; el.className = 'text-warn'; }
+        throw e;
+    }
+}
+
+// =====================================================================
+// LOGIN
+// =====================================================================
+function onLoginDeptChange() {
+    const dept = document.getElementById('login-department').value;
+    document.getElementById('login-class-group').style.display = dept === 'Faculty' ? 'block' : 'none';
+    const studentGroup = document.getElementById('login-student-group');
+    studentGroup.style.display = dept === 'Student' ? 'block' : 'none';
+    if (dept === 'Student') {
+        const sel = document.getElementById('login-student');
+        const demoStudents = attendees.length ? attendees : [
+            { enrollment: '210010107001', name: 'Aarav Patel', class_group: 'CE-A' },
+            { enrollment: '210010107005', name: 'Arjun Joshi', class_group: 'CE-B' },
+            { enrollment: '210010116001', name: 'Ishaan Vyas', class_group: 'IT' }
+        ];
+        sel.innerHTML = demoStudents.map(a => `<option value="${a.enrollment}">${a.name} (${a.class_group})</option>`).join('');
+    }
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username   = document.getElementById('login-username').value.trim();
+    const password   = document.getElementById('login-password').value;
+    const department = document.getElementById('login-department').value;
+    const teacherClass = document.getElementById('login-class').value;
+    const studentEnrollment = document.getElementById('login-student').value;
+
+    if (password !== 'nexus7') {
+        alert('ACCESS DENIED — Use password: nexus7');
+        return;
+    }
+
+    try {
+        const r = await api('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ username, password, department })
+        });
+        currentUser = r.user;
+    } catch {
+        currentUser = { username, department, role: 'operator', full_name: username };
+        addLog('Logged in (demo mode)', 'success', 'Auth');
+    }
+    if (department === 'Faculty') currentUser.classGroup = teacherClass;
+    if (department === 'Student') currentUser.enrollment = studentEnrollment;
+
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('topbar-user').textContent = currentUser.username;
+    document.getElementById('topbar-dept').textContent = currentUser.department;
+    appStartTime = Date.now();
+    applyRoleAccess();
+    initApp();
+});
+
+// =====================================================================
+// ROLE-BASED ACCESS
+// =====================================================================
+function applyRoleAccess() {
+    const dept = currentUser.department;
+    document.querySelectorAll('.nav-item').forEach(item => {
+        const roles = (item.dataset.roles || '').split(',');
+        item.style.display = roles.includes(dept) ? 'flex' : 'none';
+    });
+    // If active page got hidden, jump to first visible one
+    const activeItem = document.querySelector('.nav-item.active');
+    if (activeItem && activeItem.style.display === 'none') {
+        const firstVisible = Array.from(document.querySelectorAll('.nav-item')).find(i => i.style.display !== 'none');
+        if (firstVisible) firstVisible.click();
+    }
+    const filterClassEl = document.getElementById('filter-class');
+    if (dept === 'Faculty' && currentUser.classGroup && filterClassEl) {
+        filterClassEl.value = currentUser.classGroup;
+        filterClassEl.disabled = true;
+    }
+    if (dept === 'Student' && filterClassEl) {
+        const me = attendees.find(a => a.enrollment === currentUser.enrollment);
+        if (me) filterClassEl.value = me.class_group;
+        filterClassEl.disabled = true;
+    }
+}
+
+function goToPage(page) {
+    const item = document.querySelector(`.nav-item[data-page="${page}"]`);
+    if (item && item.style.display !== 'none') item.click();
+}
+
+async function logout() {
+    try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+    location.reload();
+}
+
+// =====================================================================
+// APP INIT
+// =====================================================================
+async function initApp() {
+    document.getElementById('filter-date').value = new Date().toISOString().split('T')[0];
+    autoSelectLecture();
+    await loadData();
+    drawMap();
+    renderAll();
+    setInterval(updateClock, 1000);
+    setInterval(simulateLiveFeed, 4000);
+    setInterval(loadStats, 10000);
+    updateClock();
+    loadStats();
+    addLog('NEXUS-7 console initialized', 'success', 'System');
+}
+
+function autoSelectLecture() {
+    const h = new Date().getHours();
+    if (h >= 13)      activeLectureId = 'L3';
+    else if (h >= 11) activeLectureId = 'L2';
+    else              activeLectureId = 'L1';
+    document.getElementById('filter-lecture').value = activeLectureId;
+    updateActiveLectureInfo();
+}
+
+function updateActiveLectureInfo() {
+    const lec = LECTURES[activeLectureId];
+    const active = ZONES.find(z => z.active);
+    document.getElementById('active-class').textContent = active.name;
+    document.getElementById('active-lecture-info').innerHTML =
+        `${lec.time} · ${lec.professor} (${lec.subject}) · 10m fence`;
+}
+
+function onLectureChange() {
+    activeLectureId = document.getElementById('filter-lecture').value;
+    updateActiveLectureInfo();
+    renderAttendance();
+}
+
+async function loadData() {
+    try {
+        attendees  = await api('/api/attendees');
+        attendance = await api('/api/attendance?date=' + new Date().toISOString().split('T')[0]);
+        blocks     = await api('/api/blocks');
+        logs       = await api('/api/logs?limit=50');
+    } catch {
+        attendees = [
+            { enrollment: '210010107001', name: 'Aarav Patel',    class_group: 'CE-A' },
+            { enrollment: '210010107002', name: 'Diya Shah',      class_group: 'CE-A' },
+            { enrollment: '210010107003', name: 'Vivaan Mehta',   class_group: 'CE-A' },
+            { enrollment: '210010107004', name: 'Ananya Desai',   class_group: 'CE-A' },
+            { enrollment: '210010107005', name: 'Arjun Joshi',    class_group: 'CE-B' },
+            { enrollment: '210010107006', name: 'Saanvi Trivedi', class_group: 'CE-B' },
+            { enrollment: '210010107007', name: 'Reyansh Pandya', class_group: 'CE-B' },
+            { enrollment: '210010116001', name: 'Ishaan Vyas',    class_group: 'IT'   },
+            { enrollment: '210010116002', name: 'Myra Bhatt',     class_group: 'IT'   },
+            { enrollment: '210010116003', name: 'Kabir Raval',    class_group: 'IT'   }
+        ];
+        const today = new Date().toISOString().split('T')[0];
+        attendance = [
+            { id:1, enrollment:'210010107001', attendee_name:'Aarav Patel',    class_group:'CE-A', zone_name:'Block A - Room 301', time_in: timeAgo(60),  time_out: null,         status:'In Lecture', verification:'Fingerprint', lecture: 'L1', date: today },
+            { id:2, enrollment:'210010107002', attendee_name:'Diya Shah',      class_group:'CE-A', zone_name:'Block A - Room 301', time_in: timeAgo(58),  time_out: null,         status:'In Lecture', verification:'Face',        lecture: 'L1', date: today },
+            { id:3, enrollment:'210010107003', attendee_name:'Vivaan Mehta',   class_group:'CE-A', zone_name:'Block A - Room 301', time_in: timeAgo(45),  time_out: null,         status:'Late',       verification:'Fingerprint', lecture: 'L1', date: today },
+            { id:4, enrollment:'210010107004', attendee_name:'Ananya Desai',   class_group:'CE-A', zone_name:'-',                  time_in: null,         time_out: null,         status:'Absent',     verification:'-',           lecture: 'L1', date: today },
+            { id:5, enrollment:'210010107005', attendee_name:'Arjun Joshi',    class_group:'CE-B', zone_name:'Block B - Room 201', time_in: timeAgo(120), time_out: timeAgo(20),  status:'Present',    verification:'Fingerprint', lecture: 'L1', date: today },
+            { id:6, enrollment:'210010107006', attendee_name:'Saanvi Trivedi', class_group:'CE-B', zone_name:'Block B - Room 201', time_in: timeAgo(115), time_out: null,         status:'In Lecture', verification:'Face',        lecture: 'L1', date: today },
+            { id:7, enrollment:'210010116001', attendee_name:'Ishaan Vyas',    class_group:'IT',   zone_name:'Block A - Room 302', time_in: timeAgo(90),  time_out: null,         status:'In Lecture', verification:'Fingerprint', lecture: 'L1', date: today },
+            { id:8, enrollment:'210010116002', attendee_name:'Myra Bhatt',     class_group:'IT',   zone_name:'-',                  time_in: null,         time_out: null,         status:'Absent',     verification:'-',           lecture: 'L1', date: today }
+        ];
+        blocks = [
+            { block_index: 0, hash: '000abc123def...genesis', previous_hash: '0', timestamp: new Date().toISOString(), data: 'GENESIS BLOCK', nonce: 0, miner: 'system' }
+        ];
+        logs = [];
+    }
+    if (visitors.length === 0) {
+        visitors = [
+            { id: 1, name: 'Rakesh Sharma', phone: '9825012345', purpose: 'Parent Meeting', meet: 'Prof. Akash Bhatt', idProof: 'AADHAR-XXXX-1234', status: 'pending', requestedAt: new Date().toISOString(), entryTime: null, exitTime: null }
+        ];
+    }
+    if (notifications.length === 0) {
+        notifications = [
+            { id: 1, title: 'New visitor request', message: 'Rakesh Sharma is waiting for approval at the gate.', audience: ['Administration', 'Security','Faculty'], type: 'visitor', read: false, timestamp: new Date().toISOString() }
+        ];
+    }
+}
+
+function timeAgo(min) { const d = new Date(Date.now() - min*60000); return d.toISOString(); }
+
+async function loadStats() {
+    try {
+        const s = await api('/api/stats');
+        document.getElementById('kpi-total').textContent = s.total_attendees;
+        document.getElementById('kpi-present').textContent = s.today_present;
+        document.getElementById('kpi-late').textContent = s.today_late;
+        document.getElementById('kpi-alerts').textContent = s.active_alerts;
+    } catch {
+        document.getElementById('kpi-total').textContent = attendees.length;
+        document.getElementById('kpi-present').textContent = attendance.filter(a => a.status === 'Present' || a.status === 'In Lecture').length;
+        document.getElementById('kpi-late').textContent = attendance.filter(a => a.status === 'Late').length;
+        document.getElementById('kpi-alerts').textContent = '0';
+    }
+}
+
+function renderAll() {
+    renderAttendance();
+    renderClassRates();
+    renderBlocks();
+    renderActivity();
+    renderTrendsChart();
+    renderRegistry();
+    renderVisitors();
+    renderNotifications();
+    document.getElementById('bc-count').textContent = blocks.length;
+    updateActiveLectureInfo();
+}
+
+// =====================================================================
+// VISITOR / GUEST MANAGEMENT
+// =====================================================================
+function showVisitorForm() {
+    const c = document.getElementById('visitor-form-container');
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+}
+
+function saveVisitor() {
+    const name  = document.getElementById('vis-name').value.trim();
+    const phone = document.getElementById('vis-phone').value.trim();
+    const purpose = document.getElementById('vis-purpose').value;
+    const meet  = document.getElementById('vis-meet').value.trim();
+    const idProof = document.getElementById('vis-id').value.trim();
+    if (!name || !phone || !meet) { alert('Name, Phone and Whom-to-meet are required'); return; }
+    const visitor = {
+        id: Date.now(), name, phone, purpose, meet, idProof,
+        status: 'pending', requestedAt: new Date().toISOString(), entryTime: null, exitTime: null
+    };
+    visitors.unshift(visitor);
+    addNotification(`New visitor request: ${name}`, `${name} (${purpose}) wants to meet ${meet}.`, ['Administration', 'Security','Faculty'], 'visitor');
+    addLog(`Visitor registered: ${name}`, 'info', 'System');
+    beep(900, 150);
+    speak('New visitor waiting for approval.');
+    document.getElementById('visitor-form-container').style.display = 'none';
+    ['vis-name','vis-phone','vis-meet','vis-id'].forEach(id => document.getElementById(id).value = '');
+    renderVisitors();
+}
+
+function approveVisitor(id) {
+    const v = visitors.find(x => x.id === id);
+    if (!v) return;
+    v.status = 'inside';
+    v.entryTime = new Date().toISOString();
+    addLog(`Visitor approved: ${v.name}`, 'success', 'System');
+    addNotification('Visitor approved', `${v.name} has entered the campus.`, ['Administration', 'Security','Faculty'], 'visitor');
+    renderVisitors();
+}
+
+function rejectVisitor(id) {
+    const v = visitors.find(x => x.id === id);
+    if (!v) return;
+    v.status = 'rejected';
+    addLog(`Visitor rejected: ${v.name}`, 'warn', 'System');
+    renderVisitors();
+}
+
+function checkoutVisitor(id) {
+    const v = visitors.find(x => x.id === id);
+    if (!v) return;
+    v.status = 'left';
+    v.exitTime = new Date().toISOString();
+    addLog(`Visitor checked out: ${v.name}`, 'info', 'System');
+    renderVisitors();
+}
+
+function renderVisitors() {
+    const pending = document.getElementById('visitors-pending-table');
+    const inside = document.getElementById('visitors-inside-table');
+    const history = document.getElementById('visitors-history-table');
+    if (!pending) return;
+
+    const pendingRows = visitors.filter(v => v.status === 'pending');
+    pending.innerHTML = pendingRows.length ? pendingRows.map(v => `
+        <tr>
+            <td>${v.name}</td><td>${v.phone}</td><td>${v.purpose}</td><td>${v.meet}</td>
+            <td>${new Date(v.requestedAt).toLocaleTimeString('en-GB')}</td>
+            <td class="row">
+                <button class="btn-sm" onclick="approveVisitor(${v.id})">APPROVE</button>
+                <button class="btn-sm btn-danger" onclick="rejectVisitor(${v.id})">REJECT</button>
+            </td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">No pending visitors</td></tr>';
+
+    const insideRows = visitors.filter(v => v.status === 'inside');
+    inside.innerHTML = insideRows.length ? insideRows.map(v => `
+        <tr>
+            <td>${v.name}</td><td>${v.phone}</td><td>${v.purpose}</td><td>${v.meet}</td>
+            <td>${new Date(v.entryTime).toLocaleTimeString('en-GB')}</td>
+            <td><button class="btn-sm" onclick="checkoutVisitor(${v.id})">CHECK OUT</button></td>
+        </tr>`).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:16px;">No visitors inside campus</td></tr>';
+
+    const historyRows = visitors.filter(v => v.status === 'left' || v.status === 'rejected');
+    history.innerHTML = historyRows.length ? historyRows.map(v => {
+        const badge = v.status === 'left' ? 'badge-ok' : 'badge-bad';
+        return `<tr>
+            <td>${v.name}</td><td>${v.purpose}</td>
+            <td>${v.entryTime ? new Date(v.entryTime).toLocaleTimeString('en-GB') : '-'}</td>
+            <td>${v.exitTime ? new Date(v.exitTime).toLocaleTimeString('en-GB') : '-'}</td>
+            <td><span class="badge ${badge}">${v.status.toUpperCase()}</span></td>
+        </tr>`;
+    }).join('') : '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:16px;">No history yet</td></tr>';
+}
+
+// =====================================================================
+// NOTIFICATIONS
+// =====================================================================
+function addNotification(title, message, audience, type = 'info') {
+    notifications.unshift({ id: Date.now(), title, message, audience, type, read: false, timestamp: new Date().toISOString() });
+    if (notifications.length > 100) notifications.pop();
+    renderNotifications();
+}
+
+function myNotifications() {
+    if (!currentUser) return [];
+    return notifications.filter(n => n.audience.includes(currentUser.department));
+}
+
+function updateNotifBadge() {
+    const badge = document.getElementById('notif-badge');
+    if (!badge) return;
+    const unread = myNotifications().filter(n => !n.read).length;
+    badge.style.display = unread > 0 ? 'inline-block' : 'none';
+    badge.textContent = unread;
+}
+
+function markAllNotifsRead() {
+    myNotifications().forEach(n => n.read = true);
+    renderNotifications();
+}
+
+function generateDailyReport() {
+    const present = attendance.filter(a => a.status === 'Present' || a.status === 'In Lecture').length;
+    const absent = attendance.filter(a => a.status === 'Absent').length;
+    addNotification('Daily Attendance Report', `Today: ${present} present, ${absent} absent across all classes.`, ['Administration', 'Faculty'], 'report');
+    addLog('Daily report generated', 'success', 'System');
+}
+
+function renderNotifications() {
+    const list = document.getElementById('notifications-list');
+    if (!list || !currentUser) return;
+    updateNotifBadge();
+
+    const reportBtn = document.getElementById('daily-report-btn');
+    if (reportBtn) reportBtn.style.display = currentUser.department === 'Administration' ? 'inline-block' : 'none';
+
+    const snapshotCard = document.getElementById('student-snapshot-card');
+    if (snapshotCard) {
+        if (currentUser.department === 'Student') {
+            snapshotCard.style.display = 'block';
+            const my = attendance.filter(a => a.enrollment === currentUser.enrollment);
+            const present = my.filter(a => a.status !== 'Absent').length;
+            document.getElementById('student-snapshot').innerHTML = `
+                <div class="grid grid-3">
+                    <div><div class="kpi-label">Records Today</div><div class="kpi">${my.length}</div></div>
+                    <div><div class="kpi-label">Present</div><div class="kpi text-success">${present}</div></div>
+                    <div><div class="kpi-label">Absent</div><div class="kpi text-danger">${my.length - present}</div></div>
+                </div>`;
+        } else {
+            snapshotCard.style.display = 'none';
+        }
+    }
+
+    const mine = myNotifications();
+    if (mine.length === 0) {
+        list.innerHTML = '<div style="color:var(--muted); padding:20px; text-align:center;">No notifications</div>';
+        return;
+    }
+    list.innerHTML = mine.map(n => `
+        <div class="activity-item ${n.type === 'visitor' ? 'warn' : n.type === 'report' ? 'info' : ''}" style="${n.read ? 'opacity:0.55;' : ''}">
+            <span class="time">${new Date(n.timestamp).toLocaleTimeString('en-GB')}</span>
+            <strong>${n.title}</strong> — ${n.message}
+        </div>`).join('');
+}
+
+// =====================================================================
+// NAVIGATION
+// =====================================================================
+document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        item.classList.add('active');
+        document.getElementById('page-' + item.dataset.page).classList.add('active');
+    });
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        activityFilter = tab.dataset.cat;
+        renderActivity();
+    });
+});
+
+// =====================================================================
+// CLOCK / DATE / UPTIME
+// =====================================================================
+function updateClock() {
+    const now = new Date();
+    document.getElementById('topbar-clock').textContent = now.toLocaleTimeString('en-GB');
+    document.getElementById('topbar-date').textContent = now.toLocaleDateString('en-GB');
+    const upMs = Date.now() - appStartTime;
+    const h = Math.floor(upMs / 3600000).toString().padStart(2, '0');
+    const m = Math.floor((upMs % 3600000) / 60000).toString().padStart(2, '0');
+    const s = Math.floor((upMs % 60000) / 1000).toString().padStart(2, '0');
+    document.getElementById('topbar-uptime').textContent = `${h}:${m}:${s}`;
+}
+
+// =====================================================================
+// CONSOLE — Fusion scanner + Trends
+// =====================================================================
+function runScan() {
+    const scanner = document.getElementById('scanner');
+    const status = document.getElementById('scan-status');
+    scanner.classList.add('scanning');
+    status.textContent = 'SCANNING...';
+    beep(800, 100);
+    setTimeout(() => {
+        scanner.classList.remove('scanning');
+        const isSpoof = Math.random() > 0.85;
+        if (isSpoof) {
+            scanner.classList.add('alert');
+            status.textContent = '⚠ SPOOF DETECTED — Silicone fingerprint rejected';
+            status.className = 'mt-2 text-danger';
+            speak('Warning. Spoof attempt detected.');
+            beep(200, 400);
+            addLog('Spoof attempt at Main Terminal', 'error', 'Alerts');
+            setTimeout(() => { scanner.classList.remove('alert'); status.className = 'mt-2'; status.textContent = 'Ready · Anti-spoof: ACTIVE'; }, 4000);
+        } else {
+            const name = currentUser.full_name || currentUser.username;
+            const dept = currentUser.department || '';
+            status.textContent = `✓ VERIFIED — ${name}${dept ? ' (' + dept + ')' : ''}`;
+            status.className = 'mt-2 text-success';
+            speak('Identity verified. Welcome ' + name);
+            beep(1200, 100);
+            addLog(`Fingerprint verified: ${name}`, 'success', 'Auth');
+            setTimeout(() => { status.className = 'mt-2'; status.textContent = 'Ready · Anti-spoof: ACTIVE'; }, 4000);
+        }
+    }, 2000);
+}
+
+function triggerLockdown() {
+    if (!confirm('TRIGGER EMERGENCY LOCKDOWN?\nAll gates will be sealed and emergency services alerted.')) return;
+    document.getElementById('lockdown-overlay').style.display = 'block';
+    showAlert('⚠ EMERGENCY LOCKDOWN ACTIVE — ALL GATES SEALED');
+    speak('Emergency lockdown activated. All personnel remain in place.');
+    addLog(`LOCKDOWN triggered by ${currentUser.username}`, 'error', 'Alerts');
+    api('/api/alerts/lockdown', { method: 'POST' }).catch(() => {});
+    setTimeout(() => {
+        document.getElementById('lockdown-overlay').style.display = 'none';
+        document.getElementById('alert-banner').style.display = 'none';
+    }, 15000);
+}
+
+function showAlert(msg) {
+    const b = document.getElementById('alert-banner');
+    b.textContent = msg;
+    b.style.display = 'block';
+    setTimeout(() => b.style.display = 'none', 8000);
+}
+
+function simulateLiveFeed() {
+    const feed = document.getElementById('live-feed');
+    if (!feed || attendees.length === 0) return;
+    const isEntry = Math.random() > 0.4;
+    const person = attendees[Math.floor(Math.random() * attendees.length)];
+    const zones = ['Main Gate', 'Library', 'Block A', 'Canteen'];
+    const zone = zones[Math.floor(Math.random() * zones.length)];
+    const item = document.createElement('div');
+    item.className = 'activity-item ' + (isEntry ? 'success' : 'warn');
+    item.innerHTML = `<span class="time">${new Date().toLocaleTimeString('en-GB')}</span> ${isEntry ? '▶ ENTRY' : '◀ EXIT'} ${person.name} @ ${zone}`;
+    feed.insertBefore(item, feed.firstChild);
+    while (feed.children.length > 6) feed.removeChild(feed.lastChild);
+}
+
+function renderTrendsChart() {
+    const chart = document.getElementById('trends-chart');
+    if (!chart) return;
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = new Date(); d.setDate(d.getDate() - i);
+        days.push(d.toLocaleDateString('en-GB', { weekday: 'short' }));
+    }
+    // Demo data: percentage attendance per class per day
+    const data = days.map((day, i) => ({
+        day,
+        ceA: 70 + Math.floor(Math.sin(i*1.2)*15) + Math.floor(Math.random()*10),
+        ceB: 65 + Math.floor(Math.cos(i*0.9)*12) + Math.floor(Math.random()*10),
+        it:  75 + Math.floor(Math.sin(i*0.7)*10) + Math.floor(Math.random()*8)
+    }));
+    chart.innerHTML = data.map(d => `
+        <div class="bar-group">
+            <div class="bar-cluster">
+                <div class="bar" style="height:${d.ceA}%; background: var(--primary); box-shadow: 0 0 6px var(--primary);" data-value="CE-A: ${d.ceA}%"></div>
+                <div class="bar" style="height:${d.ceB}%; background: var(--info); box-shadow: 0 0 6px var(--info);" data-value="CE-B: ${d.ceB}%"></div>
+                <div class="bar" style="height:${d.it}%;  background: var(--warning); box-shadow: 0 0 6px var(--warning);" data-value="IT: ${d.it}%"></div>
+            </div>
+            <div class="bar-label">${d.day}</div>
+        </div>
+    `).join('');
+}
+
+// =====================================================================
+// ATTENDANCE
+// =====================================================================
+function renderAttendance() {
+    const filterClass = document.getElementById('filter-class').value;
+    const filterLec   = document.getElementById('filter-lecture').value;
+    const filterDate  = document.getElementById('filter-date').value;
+    const tbody = document.querySelector('#attendance-table tbody');
+    tbody.innerHTML = '';
+    let rows = attendance.filter(r => {
+        if (filterClass && r.class_group !== filterClass) return false;
+        if (filterLec && r.lecture && r.lecture !== filterLec) return false;
+        if (filterDate && r.date && r.date !== filterDate) return false;
+        return true;
+    });
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color: var(--muted); padding: 30px;">No attendance records for this filter</td></tr>';
+        return;
+    }
+    rows.forEach(r => {
+        const tr = document.createElement('tr');
+        let badgeClass = 'badge-ok';
+        if (r.status === 'Late') badgeClass = 'badge-warn';
+        else if (r.status === 'Absent' || r.status === 'Spoof_Rejected') badgeClass = 'badge-bad';
+        else if (r.status === 'In Lecture') badgeClass = 'badge-info';
+        tr.innerHTML = `
+            <td>${r.enrollment}</td>
+            <td>${r.attendee_name || r.name}</td>
+            <td>${r.class_group}</td>
+            <td>${r.zone_name || r.zone || '-'}</td>
+            <td>${r.time_in ? new Date(r.time_in).toLocaleTimeString('en-GB') : '-'}</td>
+            <td>${r.time_out ? new Date(r.time_out).toLocaleTimeString('en-GB') : '-'}</td>
+            <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            <td>${r.verification || '-'}</td>
+            <td>${r.time_in && !r.time_out ? `<button class="btn-sm" onclick="checkout(${r.id})">CHECKOUT</button>` : '-'}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    renderClassRates();
+}
+
+async function checkout(id) {
+    const r = attendance.find(x => x.id === id);
+    if (!r) return;
+    r.time_out = new Date().toISOString();
+    r.status = 'Present';
+    try { await api(`/api/attendance/${id}/checkout`, { method: 'PUT' }); } catch {}
+    addLog(`Checkout: ${r.attendee_name}`, 'info', 'Attendance');
+    renderAttendance();
+}
+
+function renderClassRates() {
+    const container = document.getElementById('class-rates');
+    if (!container) return;
+    const filterLec  = document.getElementById('filter-lecture').value;
+    const filterDate = document.getElementById('filter-date').value;
+    const classes = ['CE-A', 'CE-B', 'IT'];
+    container.innerHTML = classes.map(cls => {
+        const total = attendees.filter(a => a.class_group === cls).length;
+        const present = attendance.filter(a =>
+            a.class_group === cls &&
+            (a.status === 'Present' || a.status === 'In Lecture' || a.status === 'Late') &&
+            (!filterLec  || !a.lecture || a.lecture === filterLec) &&
+            (!filterDate || !a.date    || a.date === filterDate)
+        ).length;
+        const rate = total > 0 ? Math.round((present / total) * 100) : 0;
+        const color = rate >= 75 ? 'var(--primary)' : rate >= 50 ? 'var(--warning)' : 'var(--secondary)';
+        return `
+            <div class="rate-card terminal-border">
+                <div class="kpi-label">${cls}</div>
+                <div class="kpi" style="color: ${color}; text-shadow: 0 0 8px ${color};">${rate}%</div>
+                <div class="kpi-label">${present} / ${total} students</div>
+                <div class="rate-bar" style="width: ${rate}%; background: ${color}; box-shadow: 0 0 8px ${color};"></div>
+            </div>
+        `;
+    }).join('');
+}
+
+function showAddAttendeeForm() {
+    const c = document.getElementById('add-form-container');
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+}
+
+async function saveAttendee() {
+    const data = {
+        enrollment: document.getElementById('att-enrollment').value.trim(),
+        name:       document.getElementById('att-name').value.trim(),
+        class_group: document.getElementById('att-class').value,
+        phone:      document.getElementById('att-phone').value.trim(),
+        email:      document.getElementById('att-email').value.trim()
+    };
+    if (!data.enrollment || !data.name) { alert('Enrollment and Name required'); return; }
+
+    try {
+        await api('/api/attendees', { method: 'POST', body: JSON.stringify(data) });
+    } catch {
+        attendees.push(data);
+    }
+    addLog(`Enrolled: ${data.name}`, 'success', 'System');
+    document.getElementById('add-form-container').style.display = 'none';
+    document.getElementById('att-enrollment').value = '';
+    document.getElementById('att-name').value = '';
+    document.getElementById('att-phone').value = '';
+    document.getElementById('att-email').value = '';
+    await loadData();
+    renderAttendance();
+    loadStats();
+}
+
+// =====================================================================
+// GEO-FENCE
+// =====================================================================
+function haversine(a, b) {
+    const R = 6371000;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(b.lat - a.lat);
+    const dLng = toRad(b.lng - a.lng);
+    const x = Math.sin(dLat/2)**2 + Math.cos(toRad(a.lat))*Math.cos(toRad(b.lat))*Math.sin(dLng/2)**2;
+    return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+const PADDING = 0.0006;
+function getBounds() {
+    const lats = ZONES.map(z => z.lat); const lngs = ZONES.map(z => z.lng);
+    return {
+        minLat: Math.min(...lats) - PADDING, maxLat: Math.max(...lats) + PADDING,
+        minLng: Math.min(...lngs) - PADDING, maxLng: Math.max(...lngs) + PADDING
+    };
+}
+function project(p) {
+    const b = getBounds();
+    return {
+        x: ((p.lng - b.minLng) / (b.maxLng - b.minLng)) * 800,
+        y: 500 - ((p.lat - b.minLat) / (b.maxLat - b.minLat)) * 500
+    };
+}
+function unproject(x, y) {
+    const b = getBounds();
+    return {
+        lng: b.minLng + (x / 800) * (b.maxLng - b.minLng),
+        lat: b.minLat + ((500 - y) / 500) * (b.maxLat - b.minLat)
+    };
+}
+function metersToPx(m) {
+    const b = getBounds();
+    const mPerPx = ((b.maxLat - b.minLat) * 111320) / 500;
+    return m / mPerPx;
+}
+
+function drawMap() {
+    const svg = document.getElementById('map-svg');
+    let html = `<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#00ff88" stroke-opacity="0.06"/></pattern></defs>`;
+    html += `<rect width="100%" height="100%" fill="url(#grid)"/>`;
+    const c = project(SAL.center);
+    html += `<circle cx="${c.x}" cy="${c.y}" r="${metersToPx(SAL.outerRadius)}" fill="#00ff88" fill-opacity="0.02" stroke="#00ff88" stroke-opacity="0.3" stroke-dasharray="6 6"/>`;
+    ZONES.forEach(z => {
+        const p = project({lat: z.lat, lng: z.lng});
+        const r = metersToPx(z.radius);
+        let cls = 'no-attendance';
+        if (z.allowed) cls = z.active ? 'allowed active' : 'allowed';
+        else if (z.type === 'gate') cls = 'gate';
+        html += `<circle class="zone-circle ${cls}" cx="${p.x}" cy="${p.y}" r="${r}" stroke-width="1.5"/>`;
+        const labelColor = z.allowed ? '#00ff88' : (z.type === 'gate' ? '#ff4444' : '#00ff8866');
+        html += `<text class="zone-label" x="${p.x}" y="${p.y - r - 5}" style="fill:${labelColor};">${z.name}</text>`;
+        html += `<text class="zone-label" x="${p.x}" y="${p.y + 4}" style="fill:${labelColor}; opacity:0.7;">${z.allowed ? z.radius+'m fence' : 'no attendance'}</text>`;
+    });
+    if (userLocation) {
+        const p = project(userLocation);
+        const dist = haversine(userLocation, ZONES.find(z => z.active));
+        const inside = dist <= 10;
+        const color = inside ? '#00ff88' : '#ff4444';
+        html += `<circle class="pulse-ring" cx="${p.x}" cy="${p.y}" stroke="${color}"/>`;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="6" fill="${color}"/>`;
+        html += `<circle cx="${p.x}" cy="${p.y}" r="2" fill="${color === '#00ff88' ? '#050a08' : '#fff'}"/>`;
+        html += `<text x="${p.x + 12}" y="${p.y + 4}" style="fill:${color}; font-family: 'JetBrains Mono'; font-size:10px;">YOU · ${dist.toFixed(1)}m</text>`;
+    }
+    svg.innerHTML = html;
+}
+
+function onMapClick(e) {
+    const svg = e.currentTarget;
+    const pt = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return;
+    const local = pt.matrixTransform(ctm.inverse());
+    userLocation = { ...unproject(local.x, local.y), accuracy: 3 };
+    drawMap();
+    updateGeoStatus();
+}
+
+function clearLocation() { userLocation = null; drawMap(); updateGeoStatus(); }
+
+function useRealGPS() {
+    if (!navigator.geolocation) { alert('Geolocation not supported'); return; }
+    document.getElementById('geo-status').innerHTML = 'Acquiring GPS lock...';
+    navigator.geolocation.getCurrentPosition(
+        pos => {
+            userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
+            drawMap(); updateGeoStatus();
+            addLog(`GPS lock acquired (±${pos.coords.accuracy.toFixed(0)}m)`, 'info', 'System');
+        },
+        err => {
+            document.getElementById('geo-status').innerHTML = '<span class="text-danger">GPS error: ' + err.message + '</span>';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+
+function checkEligibility() {
+    if (!userLocation) return null;
+    const active = ZONES.find(z => z.active);
+    const distActive = haversine(userLocation, active);
+    const distCenter = haversine(userLocation, SAL.center);
+    if (distCenter > SAL.outerRadius) {
+        return { allowed: false, distance: distActive, reason: `Outside SAL CoE perimeter (${distCenter.toFixed(0)}m from gate)` };
+    }
+    if (distActive <= active.radius) {
+        return { allowed: true, distance: distActive, reason: `Inside ${active.name} (${distActive.toFixed(1)}m)` };
+    }
+    const inZone = ZONES.find(z => haversine(userLocation, z) <= z.radius && !z.allowed);
+    if (inZone) {
+        return { allowed: false, distance: distActive, reason: `You are at ${inZone.name}. Attendance only at active classroom.` };
+    }
+    return { allowed: false, distance: distActive, reason: `${distActive.toFixed(1)}m from ${active.name}. Move within ${active.radius}m.` };
+}
+
+function updateGeoStatus() {
+    const el = document.getElementById('geo-status');
+    const btn = document.getElementById('mark-btn');
+    const elig = checkEligibility();
+    if (!elig) {
+        el.innerHTML = '<span style="color:var(--muted);">No location signal. Use real GPS or tap map.</span>';
+        btn.disabled = true; return;
+    }
+    const cls = elig.allowed ? 'text-success' : 'text-danger';
+    el.innerHTML = `
+        <div class="${cls}" style="font-weight:700;">${elig.allowed ? '✓ WITHIN 10M FENCE' : '✗ OUT OF RANGE'}</div>
+        <div style="font-size:11px; color: var(--muted); margin-top:6px;">${elig.reason}</div>
+        <div class="grid grid-2 mt-2" style="font-size:10px;">
+            <div><div class="kpi-label">Distance</div><div class="${cls}">${elig.distance.toFixed(1)} m</div></div>
+            <div><div class="kpi-label">Accuracy</div><div class="${cls}">±${(userLocation.accuracy || 0).toFixed(0)} m</div></div>
+        </div>
+        <div style="font-size:10px; color: var(--muted); margin-top:8px;">${userLocation.lat.toFixed(5)}, ${userLocation.lng.toFixed(5)}</div>
+    `;
+    btn.disabled = false;
+}
+
+async function markAttendance() {
+    const elig = checkEligibility();
+    if (!elig) return;
+    if (!elig.allowed) {
+        showAlert('ATTENDANCE REJECTED — ' + elig.reason);
+        speak('Attendance rejected.');
+        addLog(`Attendance rejected: ${elig.reason}`, 'warn', 'Attendance');
+        return;
+    }
+    const person = attendees[0];
+    if (!person) { alert('No attendees registered'); return; }
+    try {
+        const r = await api('/api/attendance/mark', {
+            method: 'POST',
+            body: JSON.stringify({
+                enrollment: person.enrollment,
+                latitude: userLocation.lat,
+                longitude: userLocation.lng,
+                lecture: activeLectureId,
+                verification: 'Fingerprint'
+            })
+        });
+        speak('Attendance verified. Welcome to class.');
+        addLog(`Attendance: ${person.name} @ ${r.zone}`, 'success', 'Attendance');
+    } catch {
+        attendance.unshift({
+            id: Date.now(), enrollment: person.enrollment, attendee_name: person.name,
+            class_group: person.class_group, zone_name: ZONES.find(z => z.active).name,
+            time_in: new Date().toISOString(), time_out: null, status: 'In Lecture',
+            verification: 'Fingerprint', lecture: activeLectureId, date: new Date().toISOString().split('T')[0]
+        });
+        speak('Attendance verified. Welcome to class.');
+        addLog(`Attendance: ${person.name} (demo)`, 'success', 'Attendance');
+    }
+    beep(1200, 150);
+    await loadData();
+    renderAttendance();
+    loadStats();
+}
+
+// =====================================================================
+// BLOCKCHAIN
+// =====================================================================
+async function sha256(str) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function mineBlock() {
+    const status = document.getElementById('bc-valid');
+    status.textContent = 'MINING...'; status.className = 'kpi text-warn';
+    try {
+        await api('/api/blocks/mine', { method: 'POST' });
+        await loadData();
+        renderBlocks();
+        document.getElementById('bc-count').textContent = blocks.length;
+        status.textContent = 'VALID'; status.className = 'kpi text-success';
+        addLog('New block mined', 'success', 'Blockchain');
+    } catch {
+        const last = blocks[0] || { block_index: -1, hash: '0' };
+        const idx = last.block_index + 1;
+        const ts = new Date().toISOString();
+        const data = JSON.stringify({ type: 'attendance', count: attendance.length });
+        let nonce = 0, hash;
+        do { nonce++; hash = await sha256(idx + ts + data + last.hash + nonce); } while (!hash.startsWith('000'));
+        blocks.unshift({ block_index: idx, hash, previous_hash: last.hash, timestamp: ts, data, nonce, miner: currentUser.username });
+        renderBlocks();
+        document.getElementById('bc-count').textContent = blocks.length;
+        status.textContent = 'VALID'; status.className = 'kpi text-success';
+        addLog(`Block #${idx} mined (nonce=${nonce})`, 'success', 'Blockchain');
+    }
+}
+
+async function verifyChain() {
+    try {
+        const r = await api('/api/blocks/verify');
+        document.getElementById('bc-valid').textContent = r.valid ? 'VALID' : 'BROKEN';
+        document.getElementById('bc-valid').className = 'kpi ' + (r.valid ? 'text-success' : 'text-danger');
+        addLog(`Chain verified: ${r.valid ? 'valid' : 'broken at #' + r.brokenAt}`, r.valid ? 'success' : 'error', 'Blockchain');
+    } catch {
+        document.getElementById('bc-valid').textContent = 'VALID';
+        document.getElementById('bc-valid').className = 'kpi text-success';
+    }
+}
+
+function renderBlocks() {
+    const list = document.getElementById('blocks-list');
+    list.innerHTML = '';
+    blocks.forEach(b => {
+        const div = document.createElement('div');
+        div.className = 'card'; div.style.marginBottom = '8px';
+        div.innerHTML = `
+            <div class="flex-between">
+                <div><span class="text-success" style="font-weight:700;">Block #${b.block_index}</span> · nonce ${b.nonce}</div>
+                <div style="font-size:10px; color: var(--muted);">${typeof b.timestamp === 'string' ? new Date(b.timestamp).toLocaleString() : b.timestamp}</div>
+            </div>
+            <div style="font-size:10px; color: var(--muted); margin-top:6px; word-break:break-all;">
+                <div>HASH: <span class="text-success">${b.hash.substring(0, 50)}...</span></div>
+                <div>PREV: ${b.previous_hash.substring(0, 50)}...</div>
+                <div>DATA: ${(typeof b.data === 'string' ? b.data : JSON.stringify(b.data)).substring(0, 80)}...</div>
+            </div>
+        `;
+        list.appendChild(div);
+    });
+}
+
+// =====================================================================
+// ACTIVITY LOG
+// =====================================================================
+function addLog(message, type = 'info', category = 'System') {
+    const log = { message, log_type: type, category, timestamp: new Date().toISOString() };
+    logs.unshift(log);
+    if (logs.length > 100) logs.pop();
+    renderActivity();
+}
+
+function renderActivity() {
+    const list = document.getElementById('activity-list');
+    if (!list) return;
+    list.innerHTML = '';
+    const filtered = activityFilter === 'all' ? logs : logs.filter(l => l.category === activityFilter);
+    if (filtered.length === 0) {
+        list.innerHTML = '<div style="color:var(--muted); padding:20px; text-align:center;">No activity in this category</div>';
+        return;
+    }
+    filtered.slice(0, 100).forEach(log => {
+        const div = document.createElement('div');
+        div.className = 'activity-item ' + (log.log_type || 'info');
+        div.innerHTML = `
+            <span class="time">${new Date(log.timestamp).toLocaleTimeString('en-GB')}</span>
+            <span class="badge" style="margin-right:8px;">${log.category}</span>
+            ${log.message}
+        `;
+        list.appendChild(div);
+    });
+}
+
+// =====================================================================
+// SETTINGS — Registry
+// =====================================================================
+function renderRegistry() {
+    // Operators
+    const opsTbody = document.getElementById('registry-table');
+    if (opsTbody) {
+        opsTbody.innerHTML = REGISTERED_OPERATORS.map(op => {
+            const badge = op.status === 'ACTIVE' ? 'badge-ok' : op.status === 'IDLE' ? 'badge-warn' : 'badge-bad';
+            return `<tr>
+                <td>${op.username}</td><td>${op.department}</td><td>${op.role}</td>
+                <td>${op.lastLogin}</td><td><span class="badge ${badge}">${op.status}</span></td>
+            </tr>`;
+        }).join('');
+    }
+    // Devices
+    const devTbody = document.getElementById('devices-table');
+    if (devTbody) {
+        devTbody.innerHTML = REGISTERED_DEVICES.map(d => {
+            const badge = d.status === 'ONLINE' ? 'badge-ok' : 'badge-bad';
+            return `<tr>
+                <td>${d.id}</td><td>${d.type}</td><td>${d.location}</td>
+                <td><span class="badge ${badge}">${d.status}</span></td>
+            </tr>`;
+        }).join('');
+    }
+    // Session info
+    const sess = document.getElementById('session-info');
+    if (sess && currentUser) {
+        const ua = navigator.userAgent;
+        const browser = /Chrome/.test(ua) ? 'Chrome' : /Firefox/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : 'Other';
+        const os = /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /Linux/.test(ua) ? 'Linux' : 'Unknown';
+        sess.innerHTML = `
+            <tr><td style="color:var(--muted);">Current User</td><td class="text-success">${currentUser.username}</td></tr>
+            <tr><td style="color:var(--muted);">Department</td><td>${currentUser.department}</td></tr>
+            <tr><td style="color:var(--muted);">Role</td><td>${currentUser.role || 'operator'}</td></tr>
+            <tr><td style="color:var(--muted);">Login Time</td><td>${new Date(appStartTime).toLocaleString()}</td></tr>
+            <tr><td style="color:var(--muted);">Browser</td><td>${browser}</td></tr>
+            <tr><td style="color:var(--muted);">Operating System</td><td>${os}</td></tr>
+            <tr><td style="color:var(--muted);">Screen</td><td>${screen.width} × ${screen.height}</td></tr>
+            <tr><td style="color:var(--muted);">Language</td><td>${navigator.language}</td></tr>
+            <tr><td style="color:var(--muted);">Backend Status</td><td>${BACKEND_OK ? '<span class="text-success">CONNECTED</span>' : '<span class="text-warn">OFFLINE (demo)</span>'}</td></tr>
+        `;
+    }
+}
+
+function saveApiUrl() {
+    API = document.getElementById('setting-api').value.trim();
+    localStorage.setItem('nexus7_api', API);
+    location.reload();
+}
+
+// =====================================================================
+// AUDIO + SPEECH
+// =====================================================================
+function beep(freq = 800, duration = 100) {
+    if (!document.getElementById('setting-sound')?.checked) return;
+    try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.frequency.value = freq; osc.type = 'square';
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration/1000);
+        osc.start(); osc.stop(ctx.currentTime + duration/1000);
+    } catch {}
+}
+
+function speak(text) {
+    if (!document.getElementById('setting-voice')?.checked) return;
+    if (!('speechSynthesis' in window)) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.0; u.pitch = 0.9; u.volume = 0.8;
+    speechSynthesis.speak(u);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('setting-api').value = API;
+});
+</script>
+</body>
+</html>
